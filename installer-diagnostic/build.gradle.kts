@@ -1,0 +1,17 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.pbpp.diagnostic"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.pbpp.installerdiagnostic"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0"
+    }
+}

@@ -5,3 +5,11 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+
+# PBPP permanent signing credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+signing.properties

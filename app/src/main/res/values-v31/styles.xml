@@ -1,8 +1,7 @@
 <resources>
     <style name="LaunchTheme" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#FFFFFF</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/pbpp_logo</item>
-        <item name="windowSplashScreenIconBackgroundColor">#176B4D</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
 </resources>

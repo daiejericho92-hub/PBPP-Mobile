@@ -2,20 +2,28 @@ package com.pbpp.mobile
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.launch
 import com.pbpp.mobile.data.PBPPDatabase
 
 private val Green = Color(0xFF176B4D)
@@ -24,6 +32,26 @@ private val PaleGreen = Color(0xFFE8F4EE)
 private val AppBackground = Color(0xFFF6F8F7)
 private val TextDark = Color(0xFF172B24)
 private val TextMuted = Color(0xFF78867F)
+
+private data class DrawerDestination(
+    val title: String,
+    val icon: ImageVector
+)
+
+private val destinations = listOf(
+    DrawerDestination("Dashboard", Icons.Outlined.Home),
+    DrawerDestination("Employment Profiles", Icons.Outlined.Person),
+    DrawerDestination("Payroll", Icons.Outlined.Payments),
+    DrawerDestination("Funds", Icons.Outlined.AccountBalanceWallet),
+    DrawerDestination("Daily Expenses", Icons.Outlined.Receipt),
+    DrawerDestination("Recurring Obligations", Icons.Outlined.Event),
+    DrawerDestination("Bonus Tracker", Icons.Outlined.Star),
+    DrawerDestination("Payroll Archive", Icons.Outlined.Archive),
+    DrawerDestination("Employment Archive", Icons.Outlined.Work),
+    DrawerDestination("Reports", Icons.Outlined.Assessment),
+    DrawerDestination("Currency Settings", Icons.Outlined.Settings),
+    DrawerDestination("Backup and Recovery", Icons.Outlined.Build)
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,129 +90,293 @@ fun PBPPTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun PBPPApp(databaseReady: Boolean) {
-    var selectedTab by remember { mutableStateOf("Dashboard") }
+    var selectedDestination by remember {
+        mutableStateOf("Dashboard")
+    }
 
-    val tabs = listOf(
-        "Dashboard", "Payroll", "Funds", "Expenses", "More"
+    val drawerState = rememberDrawerState(
+        initialValue = DrawerValue.Closed
     )
+    val scope = rememberCoroutineScope()
 
-    Scaffold(
-        containerColor = AppBackground,
-        bottomBar = {
-            NavigationBar(
-                containerColor = Color.White,
-                tonalElevation = 8.dp
+    BackHandler(enabled = drawerState.isOpen) {
+        scope.launch {
+            drawerState.close()
+        }
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = true,
+        drawerContent = {
+            ModalDrawerSheet(
+                drawerContainerColor = Color.White
             ) {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        icon = {
-                            Text(
-                                text = when (tab) {
-                                    "Dashboard" -> "⌂"
-                                    "Payroll" -> "▤"
-                                    "Funds" -> "◉"
-                                    "Expenses" -> "↗"
-                                    else -> "•••"
-                                },
-                                fontSize = 21.sp
-                            )
-                        },
-                        label = {
-                            Text(tab, fontSize = 10.sp)
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Green,
-                            selectedTextColor = Green,
-                            indicatorColor = PaleGreen,
-                            unselectedIconColor = TextMuted,
-                            unselectedTextColor = TextMuted
+                DrawerHeader()
+
+                HorizontalDivider(
+                    color = PaleGreen,
+                    thickness = 1.dp
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        "PLANNER MENU",
+                        modifier = Modifier.padding(
+                            start = 14.dp,
+                            top = 8.dp,
+                            bottom = 8.dp
+                        ),
+                        color = TextMuted,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp
+                    )
+
+                    destinations.forEach { destination ->
+                        NavigationDrawerItem(
+                            label = {
+                                Text(
+                                    destination.title,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (
+                                        selectedDestination == destination.title
+                                    ) FontWeight.SemiBold else FontWeight.Normal
+                                )
+                            },
+                            selected = selectedDestination == destination.title,
+                            onClick = {
+                                selectedDestination = destination.title
+                                scope.launch {
+                                    drawerState.close()
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = destination.icon,
+                                    contentDescription = destination.title
+                                )
+                            },
+                            colors = NavigationDrawerItemDefaults.colors(
+                                selectedContainerColor = PaleGreen,
+                                selectedIconColor = Green,
+                                selectedTextColor = Green,
+                                unselectedContainerColor = Color.Transparent,
+                                unselectedIconColor = TextMuted,
+                                unselectedTextColor = TextDark
+                            ),
+                            shape = RoundedCornerShape(12.dp)
                         )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Text(
+                        "PBPP MOBILE  •  VERSION 0.1.0",
+                        modifier = Modifier.padding(
+                            start = 14.dp,
+                            top = 8.dp,
+                            bottom = 12.dp
+                        ),
+                        color = TextMuted,
+                        fontSize = 9.sp,
+                        letterSpacing = 0.5.sp
                     )
                 }
             }
         }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            AppHeader(databaseReady)
+    ) {
+        Scaffold(
+            containerColor = AppBackground,
+            topBar = {
+                AppTopBar(
+                    databaseReady = databaseReady,
+                    onMenuClick = {
+                        scope.launch {
+                            drawerState.open()
+                        }
+                    }
+                )
+            }
+        ) { padding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                when (selectedDestination) {
+                    "Dashboard" -> DashboardScreen(databaseReady)
 
-            when (selectedTab) {
-                "Dashboard" -> DashboardScreen(databaseReady)
-                "Payroll" -> ModuleScreen(
-                    "Payroll",
-                    "Manage employment profiles, payroll schedules and payslips.",
-                    "Payroll records will appear here."
-                )
-                "Funds" -> ModuleScreen(
-                    "Funds",
-                    "Track your savings, fund deposits and withdrawals.",
-                    "Your funds ledger is not configured yet."
-                )
-                "Expenses" -> ModuleScreen(
-                    "Expenses",
-                    "Record and review your actual daily expenses.",
-                    "Your expense records will appear here."
-                )
-                else -> MoreScreen(databaseReady)
+                    "Payroll" -> ModuleScreen(
+                        "Payroll",
+                        "Manage employment profiles, payroll schedules and actual payslips.",
+                        "Payroll features will be introduced in a future milestone."
+                    )
+
+                    "Funds" -> ModuleScreen(
+                        "Funds",
+                        "Track fund deposits, savings balances and withdrawals.",
+                        "The Funds Ledger is not configured yet."
+                    )
+
+                    "Daily Expenses" -> ModuleScreen(
+                        "Daily Expenses",
+                        "Record and review your actual daily spending.",
+                        "Expense recording will be introduced in a future milestone."
+                    )
+
+                    "Employment Profiles" -> ModuleScreen(
+                        "Employment Profiles",
+                        "Register employers and manage employment information.",
+                        "Employment profile management is not yet available."
+                    )
+
+                    "Recurring Obligations" -> ModuleScreen(
+                        "Recurring Obligations",
+                        "Monitor recurring bills, payments and due dates.",
+                        "Obligation tracking is not yet available."
+                    )
+
+                    "Bonus Tracker" -> ModuleScreen(
+                        "Bonus Tracker",
+                        "Track bonuses and other additional income.",
+                        "Bonus tracking is not yet available."
+                    )
+
+                    "Payroll Archive" -> ModuleScreen(
+                        "Payroll Archive",
+                        "Review finalized and archived payroll snapshots.",
+                        "Payroll archiving is not yet available."
+                    )
+
+                    "Employment Archive" -> ModuleScreen(
+                        "Employment Archive",
+                        "Review archived employment records.",
+                        "Employment archiving is not yet available."
+                    )
+
+                    "Reports" -> ModuleScreen(
+                        "Reports",
+                        "Review monthly and annual financial reports.",
+                        "Reporting features are not yet available."
+                    )
+
+                    "Currency Settings" -> ModuleScreen(
+                        "Currency Settings",
+                        "Configure your primary currency and transaction display preferences.",
+                        "Currency configuration is not yet available."
+                    )
+
+                    "Backup and Recovery" -> ModuleScreen(
+                        "Backup and Recovery",
+                        "Protect your local records and prepare for data recovery.",
+                        "Backup and recovery tools are not yet available."
+                    )
+
+                    else -> DashboardScreen(databaseReady)
+                }
             }
         }
     }
 }
 
 @Composable
-fun AppHeader(databaseReady: Boolean) {
-    Row(
+fun DrawerHeader() {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(Color.White)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(horizontal = 22.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column {
-            Text(
-                "PBPP",
-                color = Green,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.sp
-            )
-            Text(
-                "PERSONAL FINANCE PLANNER",
-                color = TextMuted,
-                fontSize = 9.sp,
-                letterSpacing = 1.2.sp
-            )
-        }
+        Image(
+            painter = painterResource(id = R.drawable.pbpp_logo),
+            contentDescription = "PBPP official logo",
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(76.dp),
+            contentScale = ContentScale.Fit
+        )
 
-        Surface(
-            color = if (databaseReady) PaleGreen else Color(0xFFFFEEEE),
-            shape = RoundedCornerShape(50)
+        Text(
+            "PERSONAL BUDGET & PAYROLL PLANNER",
+            color = Green,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.7.sp
+        )
+
+        Text(
+            "Your finances, organized.",
+            color = TextMuted,
+            fontSize = 12.sp
+        )
+    }
+}
+
+@Composable
+fun AppTopBar(
+    databaseReady: Boolean,
+    onMenuClick: () -> Unit
+) {
+    Surface(
+        color = Color.White,
+        shadowElevation = 2.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.padding(
-                    horizontal = 11.dp,
-                    vertical = 7.dp
-                ),
-                verticalAlignment = Alignment.CenterVertically
+            IconButton(onClick = onMenuClick) {
+                Icon(
+                    imageVector = Icons.Outlined.Menu,
+                    contentDescription = "Open navigation menu",
+                    tint = Green
+                )
+            }
+
+            Image(
+                painter = painterResource(id = R.drawable.pbpp_logo),
+                contentDescription = "PBPP",
+                modifier = Modifier
+                    .weight(1f)
+                    .height(42.dp),
+                contentScale = ContentScale.Fit
+            )
+
+            Surface(
+                color = if (databaseReady) PaleGreen else Color(0xFFFFEEEE),
+                shape = RoundedCornerShape(50)
             ) {
-                Text(
-                    if (databaseReady) "●" else "●",
-                    color = if (databaseReady) Green else Color.Red,
-                    fontSize = 9.sp
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    if (databaseReady) "OFFLINE READY" else "DB ERROR",
-                    color = if (databaseReady) Green else Color.Red,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = 9.dp,
+                        vertical = 7.dp
+                    ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "●",
+                        color = if (databaseReady) Green else Color.Red,
+                        fontSize = 8.sp
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        if (databaseReady) "READY" else "ERROR",
+                        color = if (databaseReady) Green else Color.Red,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }
@@ -199,7 +391,9 @@ fun DashboardScreen(databaseReady: Boolean) {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             Text(
                 "Your overview",
                 fontSize = 24.sp,
@@ -231,15 +425,18 @@ fun DashboardScreen(databaseReady: Boolean) {
                     letterSpacing = 1.sp,
                     fontWeight = FontWeight.Bold
                 )
+
                 Text(
                     "₱0.00",
                     color = Color.White,
                     fontSize = 34.sp,
                     fontWeight = FontWeight.Bold
                 )
+
                 HorizontalDivider(
                     color = Color.White.copy(alpha = 0.2f)
                 )
+
                 Text(
                     "No verified financial records yet",
                     color = Color(0xFFCEE8D9),
@@ -256,7 +453,9 @@ fun DashboardScreen(databaseReady: Boolean) {
             letterSpacing = 1.sp
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             SummaryCard(
                 "Income",
                 "₱0.00",
@@ -271,7 +470,9 @@ fun DashboardScreen(databaseReady: Boolean) {
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             SummaryCard(
                 "Savings",
                 "₱0.00",
@@ -376,7 +577,11 @@ fun StatusRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, color = TextMuted, fontSize = 12.sp)
+        Text(
+            title,
+            color = TextMuted,
+            fontSize = 12.sp
+        )
         Text(
             value,
             color = if (good) Green else TextMuted,
@@ -426,16 +631,19 @@ fun ModuleScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    "＋",
-                    color = Green,
-                    fontSize = 32.sp
+                Icon(
+                    imageVector = Icons.Outlined.Construction,
+                    contentDescription = null,
+                    tint = Green,
+                    modifier = Modifier.size(34.dp)
                 )
+
                 Text(
-                    "Coming in the next milestone",
+                    "Coming in a future milestone",
                     color = TextDark,
                     fontWeight = FontWeight.Bold
                 )
+
                 Text(
                     emptyMessage,
                     color = TextMuted,
@@ -443,71 +651,5 @@ fun ModuleScreen(
                 )
             }
         }
-    }
-}
-
-@Composable
-fun MoreScreen(databaseReady: Boolean) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text(
-            "More",
-            color = TextDark,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            "Planner tools and application settings",
-            color = TextMuted,
-            fontSize = 13.sp
-        )
-
-        listOf(
-            "Employment Profiles",
-            "Recurring Obligations",
-            "Bonus Tracker",
-            "Payroll Archive",
-            "Employment Archive",
-            "Reports",
-            "Currency Settings",
-            "Backup and Recovery"
-        ).forEach { item ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.White
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(17.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        item,
-                        color = TextDark,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp
-                    )
-                    Text("›", color = Green, fontSize = 23.sp)
-                }
-            }
-        }
-
-        Text(
-            if (databaseReady) "Local database: Ready"
-            else "Local database: Error",
-            color = if (databaseReady) Green else Color.Red,
-            fontSize = 12.sp
-        )
     }
 }

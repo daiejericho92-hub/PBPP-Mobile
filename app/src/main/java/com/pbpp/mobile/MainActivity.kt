@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
 import com.pbpp.mobile.data.PBPPDatabase
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 private val Green = Color(0xFF176B4D)
 private val DarkGreen = Color(0xFF104C38)
@@ -198,6 +199,12 @@ fun PBPPTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun PBPPApp(databaseReady: Boolean) {
+    var showStartupSplash by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        delay(1400)
+        showStartupSplash = false
+    }
     var selectedDestination by remember {
         mutableStateOf("Dashboard")
     }
@@ -211,6 +218,7 @@ fun PBPPApp(databaseReady: Boolean) {
         scope.launch { drawerState.close() }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = true,
@@ -330,6 +338,46 @@ fun PBPPApp(databaseReady: Boolean) {
                     }
                 }
             }
+        }
+    }
+
+    if (showStartupSplash) {
+        PBPPStartupSplash()
+    }
+    }
+}
+
+@Composable
+fun PBPPStartupSplash() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.pbpp_logo),
+                contentDescription = "PBPP official square logo",
+                modifier = Modifier.size(220.dp),
+                contentScale = ContentScale.Fit
+            )
+            Text(
+                text = "PBPP MOBILE",
+                color = Green,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp
+            )
+            Text(
+                text = "PERSONAL BUDGET & PAYROLL PLANNER",
+                color = TextMuted,
+                fontSize = 10.sp,
+                letterSpacing = 0.6.sp
+            )
         }
     }
 }

@@ -2,6 +2,8 @@ package com.pbpp.mobile
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -25,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
 import com.pbpp.mobile.data.PBPPDatabase
+import com.pbpp.mobile.data.PBPPBackupManager
+import com.pbpp.mobile.data.PBPPStorageRepository
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 
@@ -162,11 +166,25 @@ private val drawerGroups = listOf(
 private val allDestinations = drawerGroups.flatMap { it.destinations }
 
 class MainActivity : ComponentActivity() {
+
+    private lateinit var database: PBPPDatabase
+
+    private lateinit var createBackupLauncher:
+        ActivityResultLauncher<String>
+
+    private lateinit var restoreBackupLauncher:
+        ActivityResultLauncher<Array<String>>
+
+    private val storageStatus = mutableStateOf(
+        "Local storage tools are ready."
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        val database = PBPPDatabase(this)
+        database = PBPPDatabase(this)
+
         val databaseReady = try {
             database.writableDatabase
             true
@@ -174,9 +192,79 @@ class MainActivity : ComponentActivity() {
             false
         }
 
+        createBackupLauncher = registerForActivityResult(
+            ActivityResultContracts.CreateDocument("application/octet-stream")
+        ) { uri ->
+            if (uri == null) {
+                storageStatus.value = "Backup cancelled."
+            } else {
+                database.close()
+
+                val result = PBPPBackupManager(this).exportBackup(uri)
+
+                val reopened = try {
+                    database.writableDatabase
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+
+                storageStatus.value = if (reopened) {
+                    result.message
+                } else {
+                    "${result.message} Warning: database could not be reopened."
+                }
+            }
+        }
+
+        restoreBackupLauncher = registerForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri == null) {
+                storageStatus.value = "Restore cancelled."
+            } else {
+                database.close()
+
+                val result = PBPPBackupManager(this).restoreBackup(uri)
+
+                val reopened = try {
+                    database.writableDatabase
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+
+                storageStatus.value = if (reopened) {
+                    result.message
+                } else {
+                    "${result.message} Warning: database could not be reopened."
+                }
+            }
+        }
+
         setContent {
             PBPPTheme {
-                PBPPApp(databaseReady)
+                PBPPApp(
+                    databaseReady = databaseReady,
+                    storageStatus = storageStatus.value,
+                    onStorageTestClick = {
+                        val repository = PBPPStorageRepository(this)
+                        val result = try {
+                            repository.runPersistenceSelfTest()
+                        } finally {
+                            repository.close()
+                        }
+                        storageStatus.value = result.message
+                    },
+                    onBackupClick = {
+                        createBackupLauncher.launch(
+                            "PBPP-Mobile-Backup.pbppbackup"
+                        )
+                    },
+                    onRestoreClick = {
+                        restoreBackupLauncher.launch(arrayOf("*/*"))
+                    }
+                )
             }
         }
     }
@@ -198,7 +286,13 @@ fun PBPPTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun PBPPApp(databaseReady: Boolean) {
+fun PBPPApp(
+    databaseReady: Boolean,
+    storageStatus: String,
+    onStorageTestClick: () -> Unit,
+    onBackupClick: () -> Unit,
+    onRestoreClick: () -> Unit
+) {
     var showStartupSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
@@ -331,7 +425,11 @@ fun PBPPApp(databaseReady: Boolean) {
                     if (destination != null) {
                         ModuleScreen(
                             title = destination.title,
-                            description = destination.description
+                            description = destination.description,
+                            storageStatus = storageStatus,
+                            onStorageTestClick = onStorageTestClick,
+                            onBackupClick = onBackupClick,
+                            onRestoreClick = onRestoreClick
                         )
                     } else {
                         DashboardScreen(databaseReady)
@@ -688,7 +786,11 @@ fun StatusRow(
 @Composable
 fun ModuleScreen(
     title: String,
-    description: String
+    description: String,
+    storageStatus: String = "",
+    onStorageTestClick: () -> Unit = {},
+    onBackupClick: () -> Unit = {},
+    onRestoreClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -709,6 +811,63 @@ fun ModuleScreen(
             color = TextMuted,
             fontSize = 14.sp
         )
+
+        if (title == "Settings") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.White
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Local Data & Recovery",
+                        color = TextDark,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = "Your records are stored locally on this device. Create a backup before restoring another database.",
+                        color = TextMuted,
+                        fontSize = 12.sp
+                    )
+
+                    Button(
+                        onClick = onStorageTestClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Test Local Storage")
+                    }
+
+                    Button(
+                        onClick = onBackupClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Create Backup")
+                    }
+
+                    OutlinedButton(
+                        onClick = onRestoreClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Restore Backup")
+                    }
+
+                    Text(
+                        text = storageStatus,
+                        color = Green,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        }
 
         Card(
             modifier = Modifier.fillMaxWidth(),

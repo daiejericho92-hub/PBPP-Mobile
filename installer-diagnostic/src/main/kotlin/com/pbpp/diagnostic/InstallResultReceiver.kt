@@ -1,4 +1,3 @@
-
 package com.pbpp.diagnostic
 
 import android.content.BroadcastReceiver

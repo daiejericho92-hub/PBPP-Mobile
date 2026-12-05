@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "PBPP-Mobile"
-include(":app")
+include(":app", ":installer-diagnostic")

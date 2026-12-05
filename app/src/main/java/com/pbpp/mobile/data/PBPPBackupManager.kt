@@ -63,7 +63,7 @@ class PBPPBackupManager(context: Context) {
 
         var replacementStarted = false
 
-        try {
+        return try {
             if (!databaseDirectory.exists()) {
                 databaseDirectory.mkdirs()
             }

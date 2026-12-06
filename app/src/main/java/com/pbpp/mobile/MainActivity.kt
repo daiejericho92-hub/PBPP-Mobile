@@ -387,7 +387,7 @@ fun PBPPApp(
                 HorizontalDivider(color = PaleGreen)
 
                 Text(
-                    text = "PBPP MOBILE  •  VERSION 0.2.0",
+                    text = "PBPP MOBILE  •  VERSION 0.2.3",
                     modifier = Modifier.padding(
                         horizontal = 22.dp,
                         vertical = 14.dp
@@ -710,7 +710,7 @@ fun DashboardScreen(databaseReady: Boolean) {
         }
 
         Text(
-            text = "PBPP Mobile • Version 0.2.0",
+            text = "PBPP Mobile • Version 0.2.3",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
